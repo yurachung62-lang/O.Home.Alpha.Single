@@ -3,6 +3,7 @@
 // 로고 클릭 = 메인 이동 (v1.5) · 상위 메뉴 클릭 = 첫 하위 페이지 이동 (v1.8)
 // 편집모드 중 페이지 이동 시도 → 종료 확인 모달 (v1.8)
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { usePathname, useRouter } from 'next/navigation';
 import { boardEntries, useMenuSettings, buildMenu } from '@/lib/menuStore';
 import { Relation, REL_SEED, openableRels, relMenuEntries, relPath } from '@/lib/charStore';
@@ -129,6 +130,17 @@ export function TopBar() {
     router.push(href);
   };
 
+  /* 창 모양 메인의 왼쪽 메뉴 (사용자 요청 — app/page.tsx). 메인이 창 안에 빈 칸(slot)을 만들어 알려 주면
+     상단바가 가진 메뉴·로고·알림 점을 그 칸에 그려 넣는다 — 메뉴 규칙(공개범위·자관 주소·편집 확인)을 그대로 쓰려고 */
+  const [sideSlot, setSideSlot] = useState<HTMLElement | null>(null);
+  const [sideOpen, setSideOpen] = useState<string | null>(null);
+  useEffect(() => {
+    setSideSlot((window as unknown as { __ohomeSide?: HTMLElement | null }).__ohomeSide ?? null);
+    const h = (e: Event) => setSideSlot((e as CustomEvent<HTMLElement | null>).detail ?? null);
+    window.addEventListener('ohome-side-slot', h);
+    return () => window.removeEventListener('ohome-side-slot', h);
+  }, []);
+
   // 상위 메뉴 개수 무제한 (v1.9) — 바 폭을 넘치는 항목은 「⋯」 드롭다운으로 자동 이동 (priority+)
   const gnbRef = useRef<HTMLElement>(null);
   /* 상단 바 높이 (커플홈) — 로고 폰트가 크면(필기체 등) 바가 로고만큼 커진다. 그 높이를 --top-h로 알려
@@ -182,7 +194,44 @@ export function TopBar() {
   const visMenu = menu.slice(0, visCount);
   const moreMenu = menu.slice(visCount);
 
+  const sideNav = sideSlot && createPortal(
+    <div className="mw-nav">
+      <div className="mw-logo" onClick={() => nav('/')}>
+        {siteLoaded && <InkFit as="span" className="bt" text={site.title} />}
+        {siteLoaded && site.subtitle && <small>{site.subtitle}</small>}
+      </div>
+      <ul className="mw-menu">
+        {menu.map(item => {
+          const kids = item.children ?? [];
+          const dot = item.children ? kids.some(c => dotHrefs.has(c.href)) : dotHrefs.has(item.href!);
+          const open = sideOpen === item.label;
+          return (
+            <li key={item.label} className={open ? 'open' : ''}>
+              <button
+                className={!item.children && pathname === relHref(item.href!) ? 'on' : ''}
+                onClick={() => (item.children ? setSideOpen(open ? null : item.label) : nav(item.href!))}>
+                <i className="mw-bullet" />{item.label}{dot && <small className="nd">●</small>}
+                {item.children && <span className="mw-caret">{open ? '−' : '+'}</span>}
+              </button>
+              {item.children && open && (
+                <ul>
+                  {kids.map(c => (
+                    <li key={c.href}>
+                      <button onClick={() => nav(c.href)}>{c.label}{dotHrefs.has(c.href) && <small className="nd">●</small>}</button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </div>,
+    sideSlot,
+  );
+
   return (
+    <>{sideNav}
     <header className="topbar" ref={topRef}>
       {/* 로고 — 텍스트·서브타이틀·정렬은 환경설정 > 디자인 (5.2).
           로고 글씨는 실제 글자 모양만큼 자리를 잡는다 (커플홈 — 필기체 로고가 바 밖으로 넘쳤다) */}
@@ -346,5 +395,6 @@ export function TopBar() {
         <button className="login-link" onClick={() => nav('/login')}>로그인</button>
       )}
     </header>
+    </>
   );
 }

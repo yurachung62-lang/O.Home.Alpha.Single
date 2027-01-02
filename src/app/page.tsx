@@ -120,7 +120,19 @@ export default function MainPage() {
      화면 가운데에 오도록 옮기고, 창이 작으면 줄인다. 큰 화면에서는 1.2배까지만 키운다 (1.4배는 부담스럽고 1배는 허하다 — 사용자 확정). 배치 좌표는 건드리지 않는다 —
      편집모드를 켜면 지금까지와 같은 1180px 캔버스로 돌아온다. 모바일(620px 이하)은 기존 흐름 스택 그대로 */
   const fitRef = React.useRef<HTMLDivElement>(null);
-  const [fit, setFit] = useState<{ s: number; dx: number; dy: number; H: number } | null>(null);
+  /* 창(윈도우) 모양 메인 (사용자 요청 — "위에 GNB가 있어서 붕 뜬다, 윈도우 창 띄우듯 하고 왼쪽에 메뉴") —
+     보기 모드 PC에서는 위젯 판을 창 하나에 담고, 창 왼쪽에 메뉴(상단바가 포털로 그려 넣는다 — TopBar.tsx)를 둔다.
+     창 크기는 위젯 덩어리에 딱 맞춰, 화면 가운데에. 편집모드·모바일은 예전 모양 그대로 */
+  const [fit, setFit] = useState<{ s: number; dx: number; dy: number; H: number; wx: number; wy: number; ww: number; wh: number } | null>(null);
+  const [sideEl, setSideEl] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    (window as unknown as { __ohomeSide?: HTMLElement | null }).__ohomeSide = sideEl;
+    window.dispatchEvent(new CustomEvent('ohome-side-slot', { detail: sideEl }));
+  }, [sideEl]);
+  useEffect(() => () => {
+    (window as unknown as { __ohomeSide?: HTMLElement | null }).__ohomeSide = null;
+    window.dispatchEvent(new CustomEvent('ohome-side-slot', { detail: null }));
+  }, []);
   const boxKey = enabled.map(w => `${w.type}:${w.ax},${w.ay},${w.w},${w.h},${w.tx},${w.ty}`).join('|');
   useEffect(() => {
     const main = document.getElementById('appMain');
@@ -135,9 +147,15 @@ export default function MainPage() {
       const r = Math.max(...vis.map(w => (w.ax ?? 0) + (w.tx ?? 0) + (w.w ?? 200)));
       const b = Math.max(...vis.map(w => (w.ay ?? 0) + (w.ty ?? 0) + (w.h ?? 200)));
       const bw = Math.max(1, r - l), bh = Math.max(1, b - t);
-      const pad = 28;
-      const s = Math.min(1.2, Math.max(0.5, Math.min((W - pad * 2) / bw, (H - pad * 2) / bh)));
-      setFit({ s, dx: (FW - s * bw) / 2 - s * l, dy: (H - s * bh) / 2 - s * t, H });
+      // 창 치수: 바깥 여백 PAD · 제목줄 BAR · 왼쪽 메뉴 SIDE · 안쪽 여백 CP · 테두리 BD(양쪽 합)
+      const PAD = 26, BAR = 34, SIDE = 184, CP = 22, BD = 4;
+      const aw = W - PAD * 2 - SIDE - CP * 2 - BD, ah = H - PAD * 2 - BAR - CP * 2 - BD;
+      const s = Math.min(1.2, Math.max(0.5, Math.min(aw / bw, ah / bh)));
+      const cw = s * bw + CP * 2, ch = Math.max(s * bh + CP * 2, 300);
+      const ww = SIDE + cw + BD, wh = BAR + ch + BD;
+      // 창 안 콘텐츠 칸 기준 좌표 — 덩어리가 칸 가운데에
+      setFit({ s, dx: (cw - s * bw) / 2 - s * l, dy: (ch - s * bh) / 2 - s * t, H,
+        wx: Math.max(PAD / 2, (FW - ww) / 2), wy: Math.max(PAD / 2, (H - wh) / 2), ww, wh });
     };
     calc();
     const ro = new ResizeObserver(calc);
@@ -152,9 +170,21 @@ export default function MainPage() {
   return (
     <section className="page page-main-wrap" onClick={() => setCtx(null)}>
       <div ref={fitRef} className="main-fit-box" style={fit ? { height: fit.H } : undefined}>
+      {fit && (
+        <div className="mw" style={{ left: fit.wx, top: fit.wy, width: fit.ww, height: fit.wh }}>
+          <div className="mw-bar">
+            <span className="mw-dots"><i /><i /><i /></span>
+            <span className="mw-addr">{typeof window !== 'undefined' ? window.location.host : ''}</span>
+            <span className="mw-ctl" aria-hidden>─ ▢ ✕</span>
+          </div>
+          <aside className="mw-side" ref={setSideEl} />
+        </div>
+      )}
       <div ref={gridRef} className={`main-grid ${absMode ? 'abs' : ''} ${gridOn ? 'gridlines' : ''}`}
         style={fit
-          ? { margin: 0, width: 1120, height: canvasH, transformOrigin: '0 0', transform: `translate(${fit.dx}px, ${fit.dy}px) scale(${fit.s})` }
+          // 창의 콘텐츠 칸(제목줄 아래 · 메뉴 오른쪽) 기준으로 옮긴다
+          ? { margin: 0, width: 1120, height: canvasH, transformOrigin: '0 0', position: 'absolute', left: 0, top: 0,
+              transform: `translate(${fit.wx + 2 + 184 + fit.dx}px, ${fit.wy + 2 + 34 + fit.dy}px) scale(${fit.s})` }
           : { marginTop: 12, ...(canvasH ? { height: canvasH } : {}) }}>
         {absMode ? (
           /* 절대배치 캔버스 — 위젯 전부 직속, 좌표는 각자 ax/ay */
