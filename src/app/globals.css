@@ -2176,7 +2176,7 @@ body.win-page.skin-dark .topbar{border-color:rgba(255,255,255,.12);box-shadow:0 
 body.wp-nogrid .wp-frame::after{display:none}
 /* 좁은 PC 창 (사용자 요청 — 반응형): 창 모양이 읽기 힘들 만큼 작아지면 page.tsx가 body.main-stack —
    모바일과 같은 한 줄 쌓기를 가운데 좁은 기둥으로. 모바일 제외로 꺼 둔 위젯(스티커)도 여기선 숨긴다 */
-body.main-stack .page-main-wrap{min-width:0 !important;width:auto !important;max-width:560px;margin:0 auto !important;padding:18px 16px 90px}
+body.main-stack .page-main-wrap{min-width:0 !important;max-width:560px}
 body.main-stack #appMain{overflow-x:hidden}
 body.main-stack .main-grid{grid-template-columns:1fr}
 body.main-stack .main-grid:not(.abs) > *{display:contents}
@@ -2186,3 +2186,42 @@ body.main-stack .wgt.wgt-hide-m{display:none !important}
 /* 한 줄 쌓기에서는 위젯 높이가 auto라 배너(height:100%)가 0이 돼 사라졌다 — PC에서 잡은 비율로 높이를 만든다 */
 @media (max-width:620px){.wgt.sized > .banner{height:auto !important;aspect-ratio:var(--ar,16 / 7)}}
 body.main-stack .wgt.sized > .banner{height:auto !important;aspect-ratio:var(--ar,16 / 7)}
+
+/* ---------- 작은 창 (사용자 요청 — 좁은 창·모바일에서도 창 디자인 유지) ----------
+   WindowShell이 좁을 때 body.win-compact (+ 주소 글자 --wp-addr). 페이지 상자(.page)를 그대로 창으로:
+   위에 제목줄(점 세 개 + 주소), 안에 모눈. 편집모드·창 모양 메인(main-fit)일 땐 빼고 */
+body.win-compact,body.main-stack{
+  --mw-rose:#e5f2dc; --mw-lav:#ebe2f2; --mw-sky:#e2d5ea;
+  --mw-line:#d6cbe3; --mw-deep:#7a5a9e; --mw-rosedeep:#86ad7c; --mw-grid:rgba(140,120,175,.10)}
+body.win-compact:not(.edit-on):not(.main-fit) #appMain > .page,
+body.main-stack:not(.edit-on) #appMain > .page{
+  position:relative;box-sizing:border-box;width:calc(100% - 28px);margin:14px auto 90px !important;
+  padding:50px 18px 20px;border:2px solid var(--mw-line);border-radius:18px;
+  background:
+    linear-gradient(var(--mw-grid) 1px,transparent 1px) -1px 31px / 22px 22px,
+    linear-gradient(90deg,var(--mw-grid) 1px,transparent 1px) -1px 31px / 22px 22px,
+    linear-gradient(180deg,rgba(251,255,248,.9),rgba(250,247,253,.9));
+  box-shadow:0 18px 44px -22px rgba(110,90,150,.4),0 0 0 5px rgba(255,255,255,.35)}
+body.win-compact:not(.edit-on):not(.main-fit) #appMain > .page::before,
+body.main-stack:not(.edit-on) #appMain > .page::before{
+  content:var(--wp-addr,"");position:absolute;left:0;right:0;top:0;height:30px;box-sizing:border-box;
+  display:flex;align-items:center;padding:0 14px 0 66px;border-radius:16px 16px 0 0;
+  font-size:10px;letter-spacing:.04em;color:var(--mw-deep);opacity:.95;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  border-bottom:2px solid var(--mw-line);
+  background:
+    radial-gradient(circle 6px at 18px 50%,var(--mw-rosedeep) 0 3.5px,#fff 4px 5.2px,transparent 5.6px),
+    radial-gradient(circle 6px at 34px 50%,var(--mw-deep) 0 3.5px,#fff 4px 5.2px,transparent 5.6px),
+    radial-gradient(circle 6px at 50px 50%,#fff 0 3.5px,var(--mw-line) 4px 5.2px,transparent 5.6px),
+    linear-gradient(90deg,var(--mw-rose),var(--mw-lav) 50%,var(--mw-sky))}
+/* 자관은 모눈 없이 (PC 창과 같은 규칙) */
+body.wp-nogrid-c:not(.edit-on) #appMain > .page{background:linear-gradient(180deg,rgba(251,255,248,.9),rgba(250,247,253,.9))}
+/* 다크 자관 — 어두운 유리 */
+body.win-compact.skin-dark{--mw-rose:rgba(255,255,255,.06);--mw-lav:rgba(255,255,255,.09);--mw-sky:rgba(255,255,255,.06);
+  --mw-line:rgba(255,255,255,.13);--mw-deep:var(--accent-soft);--mw-rosedeep:var(--accent);--mw-grid:rgba(255,255,255,.035)}
+body.win-compact.skin-dark:not(.edit-on) #appMain > .page{background:linear-gradient(180deg,rgba(24,28,40,.86),rgba(12,14,21,.9));
+  box-shadow:0 24px 60px -20px rgba(0,0,0,.7),0 0 0 5px rgba(255,255,255,.03)}
+body.win-compact.skin-dark:not(.edit-on) #appMain > .page::before{color:rgba(255,255,255,.5)}
+@media (max-width:620px){
+  body.win-compact:not(.edit-on) #appMain > .page{width:calc(100% - 20px);margin:10px auto 70px !important;padding:44px 12px 14px;border-radius:16px}
+  body.win-compact:not(.edit-on) #appMain > .page::before{border-radius:14px 14px 0 0}
+}

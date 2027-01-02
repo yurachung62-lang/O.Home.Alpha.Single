@@ -33,6 +33,17 @@ export function WindowShell() {
     return () => document.body.classList.remove('wp-nogrid');
   }, [noGrid]);
 
+  // 좁은 창·모바일에서도 창 느낌은 남긴다 (사용자 요청: 「창 디자인이 없어지는 게 아쉽다」) —
+  // 페이지 상자 자체를 작은 창으로 (제목줄·모눈은 CSS, 주소 글자만 여기서 넘긴다)
+  const compact = !wide;
+  useEffect(() => {
+    document.body.classList.toggle('win-compact', compact);
+    document.body.classList.toggle('wp-nogrid-c', compact && pathname.startsWith('/rels/'));
+    document.body.style.setProperty('--wp-addr', JSON.stringify(
+      (typeof window !== 'undefined' ? window.location.host : '') + (pathname === '/' ? '' : pathname)));
+    return () => { document.body.classList.remove('win-compact'); document.body.classList.remove('wp-nogrid-c'); };
+  }, [compact, pathname]);
+
   // 왼쪽 메뉴 칸을 상단바에 알려 준다 (메인 페이지와 같은 신호)
   useEffect(() => {
     if (!active || !side) return;
