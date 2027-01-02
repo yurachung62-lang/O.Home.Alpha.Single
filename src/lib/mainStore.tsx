@@ -11,7 +11,8 @@ export type WidgetType =
   | 'banner' | 'member'                 // 고정 요소 (삭제 불가)
   | 'menu' | 'memo' | 'diary' | 'latest'
   | 'dday' | 'ddaytext' | 'todo' | 'upcoming' | 'freetext' | 'deco' | 'memoboard'   // ddaytext: 디데이 하나를 글씨만 (커플홈 — 여러 개)
-  | 'apply';   // 'image'는 deco(장식 이미지+링크)로 일원화 (v1.9) · apply = 커미션 신청자 (v2.0)
+  | 'apply' | 'x';   // 'image'는 deco(장식 이미지+링크)로 일원화 (v1.9) · apply = 커미션 신청자 (v2.0)
+  // x = X(트위터) 계정 + 최근 게시물 (사용자 요청)
 
 export interface WidgetConf {
   id: string;
@@ -55,6 +56,7 @@ export const WIDGET_META: Record<WidgetType, { title: string; desc: string }> = 
   deco: { title: '이미지', desc: '패널 없이 이미지만' },
   memoboard: { title: 'STICKY', desc: '스티커 메모 미니보드 — 클릭 시 메모장 (4.6)' },
   apply: { title: 'COMMISSION', desc: '커미션 신청자 — 마감 빠른 순 (몇 명까지 볼지 설정)' },
+  x: { title: 'X (트위터)', desc: '우리 X 계정 + 최근 게시물' },
 };
 
 /** 같은 종류를 여러 개 추가할 수 있는 위젯 (v1.9 사용자 확정 — 나머지는 하나만) */
@@ -271,7 +273,9 @@ export function MainStoreProvider({ children }: { children: React.ReactNode }) {
       const w: WidgetConf = {
         id, type, col, enabled: true, tx: 0, ty: 0,
         ax: colX[col], ay: maxY,
-        settings: type === 'freetext' ? { text: '자유 텍스트' } : {},
+        // X 위젯은 게시물이 보이도록 세로로 넉넉하게 — 계정은 기본으로 우리 계정 (사용자 요청)
+        ...(type === 'x' ? { w: 260, h: 440 } : {}),
+        settings: type === 'freetext' ? { text: '자유 텍스트' } : type === 'x' ? { handle: 'HxZxLE', timeline: true } : {},
       };
       return { ...s, widgets: [...s.widgets, w], mobileOrder: [...s.mobileOrder, id] };
     });

@@ -9,7 +9,7 @@ import { sectionHref, MAIN_SEC, useSections, sectionMenuEntries } from '@/lib/se
 import { useCustomLinks, linkEntries } from '@/lib/linkStore';
 import { useBoards } from '@/lib/boardStore';
 import { Modal } from '@/components/ui/Modal';
-import { KTextarea, KSelect, KStep, KCheck } from '@/components/ui/Kit';
+import { KTextarea, KSelect, KStep, KCheck, KInput } from '@/components/ui/Kit';
 import { ColorField } from '@/components/ui/ColorField';
 import { useFonts } from '@/lib/fontStore';
 import { BannerEditor, BannerSlide, DEMO_SLIDES, DdayEditor, DdayTextEditor, DdayTextSettings, DecoEditor, TodoEditor, TodoSetItem } from '@/components/main/widgetEditors';
@@ -724,6 +724,105 @@ export function renderWidget(conf: WidgetConf) {
     case 'deco': return <DecoWidget conf={conf} />;
     case 'memoboard': return <MemoBoardWidget />;
     case 'apply': return <ApplyWidget conf={conf} />;
+    case 'x': return <XWidget conf={conf} />;
     default: return <div className="panel widget"><h4>{WIDGET_META[conf.type]?.title ?? conf.type}</h4></div>;
   }
+}
+
+/* ---------- X (트위터) — 계정 바로가기 + 최근 게시물 (사용자 요청) ----------
+   게시물 목록은 X 공식 임베드(platform.twitter.com/widgets.js)로 띄운다. X는 로그인하지 않은 방문자나
+   일부 브라우저(추적 차단 등)에서는 임베드를 막기도 해서, 몇 초 안에 안 뜨면 안내와 바로가기만 남긴다. */
+declare global { interface Window { twttr?: { widgets?: { load: (el?: HTMLElement) => void } } } }
+
+function loadXScript(): Promise<void> {
+  if (typeof window === 'undefined') return Promise.resolve();
+  if (window.twttr?.widgets) return Promise.resolve();
+  const exist = document.getElementById('x-widgets-js') as HTMLScriptElement | null;
+  return new Promise(resolve => {
+    const done = () => resolve();
+    if (exist) { exist.addEventListener('load', done); setTimeout(done, 8000); return; }
+    const s = document.createElement('script');
+    s.id = 'x-widgets-js'; s.async = true; s.src = 'https://platform.twitter.com/widgets.js';
+    s.onload = done; s.onerror = done;
+    document.body.appendChild(s);
+  });
+}
+
+export function XWidget({ conf }: { conf: WidgetConf }) {
+  const { isAdmin } = useAuth();
+  const { editOn, updateWidget } = useMainStore();
+  const handle = String(conf.settings.handle ?? 'HxZxLE').replace(/^@/, '').trim() || 'HxZxLE';
+  const timeline = conf.settings.timeline !== false;
+  const boxRef = useRef<HTMLDivElement>(null);
+  const [state, setState] = useState<'loading' | 'ok' | 'blocked'>('loading');
+  const [open, setOpen] = useState(false);
+  const [dHandle, setDHandle] = useState(handle);
+  const [dTimeline, setDTimeline] = useState(timeline);
+  useEditEvent(conf.id, () => { setDHandle(handle); setDTimeline(timeline); setOpen(true); });
+
+  useEffect(() => {
+    if (!timeline) return;
+    const box = boxRef.current;
+    if (!box) return;
+    setState('loading');
+    box.innerHTML = '';
+    const a = document.createElement('a');
+    a.className = 'twitter-timeline';
+    a.href = `https://twitter.com/${handle}`;
+    a.setAttribute('data-chrome', 'noheader nofooter noborders transparent');
+    a.setAttribute('data-dnt', 'true');
+    a.setAttribute('data-lang', 'ko');
+    a.setAttribute('data-height', String(Math.max(200, box.clientHeight || 360)));
+    a.textContent = '';
+    box.appendChild(a);
+    let alive = true;
+    void loadXScript().then(() => { if (alive) window.twttr?.widgets?.load(box); });
+    // 임베드가 실제로 그려졌는지(iframe이 생겼는지) 보고, 안 뜨면 안내로 바꾼다
+    const iv = setInterval(() => { if (box.querySelector('iframe')) { setState('ok'); clearInterval(iv); } }, 400);
+    const to = setTimeout(() => { clearInterval(iv); if (alive && !box.querySelector('iframe')) setState('blocked'); }, 8000);
+    return () => { alive = false; clearInterval(iv); clearTimeout(to); };
+  }, [handle, timeline, conf.h]);
+
+  const url = `https://x.com/${handle}`;
+  return (
+    <div className="panel widget x-widget">
+      <h4>
+        X
+        <a className="more" href={url} target="_blank" rel="noopener noreferrer"
+          onClick={e => { if (editOn) e.preventDefault(); }}>@{handle} ›</a>
+      </h4>
+      <a className="x-card" href={url} target="_blank" rel="noopener noreferrer"
+        onClick={e => { if (editOn) e.preventDefault(); }}>
+        <span className="x-logo" aria-hidden>𝕏</span>
+        <span className="x-name"><b>@{handle}</b><small>X에서 보기 · 팔로우</small></span>
+      </a>
+      {timeline && (
+        <div className="x-feed">
+          <div ref={boxRef} className="x-embed" style={{ display: state === 'blocked' ? 'none' : undefined }} />
+          {state === 'loading' && <p className="hint x-msg">게시물을 불러오는 중…</p>}
+          {state === 'blocked' && (
+            <p className="hint x-msg">
+              X가 이 브라우저에서 게시물 미리보기를 막고 있어요.<br />위 버튼으로 X에서 볼 수 있어요.
+            </p>
+          )}
+        </div>
+      )}
+      {isAdmin && (
+        <Modal open={open} onClose={() => setOpen(false)} title="X 위젯" desc="계정 아이디와 게시물 표시 — 관리자 전용"
+          actions={<>
+            <button className="btn btn-ghost" onClick={() => setOpen(false)}>CANCEL</button>
+            <button className="btn btn-dark" onClick={() => {
+              updateWidget(conf.id, { settings: { ...conf.settings, handle: dHandle.replace(/^@/, '').trim() || 'HxZxLE', timeline: dTimeline } }, { persist: true });
+              setOpen(false);
+            }}>SAVE</button>
+          </>}>
+          <label className="k-label">계정 아이디 (@ 뒤 부분)</label>
+          <KInput value={dHandle} onChange={e => setDHandle(e.target.value)} placeholder="HxZxLE" />
+          <div style={{ marginTop: 12 }}>
+            <KCheck checked={dTimeline} onChange={setDTimeline} label="최근 게시물 보여 주기" />
+          </div>
+        </Modal>
+      )}
+    </div>
+  );
 }
