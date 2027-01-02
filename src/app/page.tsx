@@ -151,7 +151,7 @@ export default function MainPage() {
       // 위쪽은 오른쪽 위 알약(알림·프로필)과 겹치지 않게 조금 더 비운다 (PADT)
       const PAD = 26, PADT = 64, BAR = 34, SIDE = 184, CP = 22, BD = 4;
       const aw = W - PAD * 2 - SIDE - CP * 2 - BD, ah = H - PADT - PAD - BAR - CP * 2 - BD;
-      const s = Math.min(1.2, Math.max(0.5, Math.min(aw / bw, ah / bh)));
+      const s = Math.min(1, Math.max(0.5, Math.min(aw / bw, ah / bh)));   // 키우지는 않는다 — 창 모양이 되니 1.2배 채움은 필요 없다 (사용자 확정)
       const cw = s * bw + CP * 2, ch = Math.max(s * bh + CP * 2, 300);
       const ww = SIDE + cw + BD, wh = BAR + ch + BD;
       // 창 안 콘텐츠 칸 기준 좌표 — 덩어리가 칸 가운데에
