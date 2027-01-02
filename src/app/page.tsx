@@ -148,14 +148,15 @@ export default function MainPage() {
       const b = Math.max(...vis.map(w => (w.ay ?? 0) + (w.ty ?? 0) + (w.h ?? 200)));
       const bw = Math.max(1, r - l), bh = Math.max(1, b - t);
       // 창 치수: 바깥 여백 PAD · 제목줄 BAR · 왼쪽 메뉴 SIDE · 안쪽 여백 CP · 테두리 BD(양쪽 합)
-      const PAD = 26, BAR = 34, SIDE = 184, CP = 22, BD = 4;
-      const aw = W - PAD * 2 - SIDE - CP * 2 - BD, ah = H - PAD * 2 - BAR - CP * 2 - BD;
+      // 위쪽은 오른쪽 위 알약(알림·프로필)과 겹치지 않게 조금 더 비운다 (PADT)
+      const PAD = 26, PADT = 64, BAR = 34, SIDE = 184, CP = 22, BD = 4;
+      const aw = W - PAD * 2 - SIDE - CP * 2 - BD, ah = H - PADT - PAD - BAR - CP * 2 - BD;
       const s = Math.min(1.2, Math.max(0.5, Math.min(aw / bw, ah / bh)));
       const cw = s * bw + CP * 2, ch = Math.max(s * bh + CP * 2, 300);
       const ww = SIDE + cw + BD, wh = BAR + ch + BD;
       // 창 안 콘텐츠 칸 기준 좌표 — 덩어리가 칸 가운데에
       setFit({ s, dx: (cw - s * bw) / 2 - s * l, dy: (ch - s * bh) / 2 - s * t, H,
-        wx: Math.max(PAD / 2, (FW - ww) / 2), wy: Math.max(PAD / 2, (H - wh) / 2), ww, wh });
+        wx: Math.max(PAD / 2, (FW - ww) / 2), wy: Math.max(PAD / 2, PADT + (H - PADT - PAD - wh) / 2), ww, wh });
     };
     calc();
     const ro = new ResizeObserver(calc);
