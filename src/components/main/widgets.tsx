@@ -15,6 +15,7 @@ import { useFonts } from '@/lib/fontStore';
 import { BannerEditor, BannerSlide, DEMO_SLIDES, DdayEditor, DdayTextEditor, DdayTextSettings, DecoEditor, TodoEditor, TodoSetItem } from '@/components/main/widgetEditors';
 import { CroppedBlobImg, CropValue } from '@/components/ui/CropEditor';
 import { useLocalList } from '@/lib/postStore';
+import { Relation, REL_SEED, openableRels, relMenuEntries, relPath } from '@/lib/charStore';
 import { RoadItem, ROAD_SEED, BackupPost, BACKUP_SEED } from '@/lib/galleryStore';
 import { DiaryPost, DIARY_SEED, Mood, MOOD_SEED, moodTint, diaryOrder } from '@/lib/diaryStore';
 import { useSched, eventColor } from '@/lib/schedStore';
@@ -109,10 +110,19 @@ export function MenuListWidget() {
   const { user: wUser, isAdmin: wIsAdmin } = useAuth(); // 공개범위 필터 (v1.9)
   const { map: wSecMap } = useSections();      // 여러 개로 만든 섹션 (v2.0 — 빠져 있었다)
   const { links: wLinks } = useCustomLinks();  // 커스텀 링크 (v2.0)
+  // 자관 메뉴 (사용자 제보 — 좁은 화면 메뉴에 무명장야·るりいろ가 빠져 있었다). 상단바와 같은 목록·같은 별명 주소
+  const [wRels, , wRelsLoaded] = useLocalList<Relation>('ohome.rels.v1', REL_SEED);
+  const wRelEntries = relMenuEntries(openableRels(wRels, { isAdmin: wIsAdmin, loggedIn: !!wUser }));
+  const go = (href: string) => {
+    if (/^https?:\/\//.test(href)) { window.open(href, '_blank'); return; }
+    const m = href.match(/^\/rels\/([^/?#]+)(.*)$/);
+    const r = m ? wRels.find(x => x.id === decodeURIComponent(m[1])) : undefined;
+    router.push(r && m ? relPath(r) + m[2] : href);
+  };
   return (
     <div className="panel menu-list wgt-menu">
-      {(menuLoaded && boardsLoaded
-        ? buildMenu(menuSet, [...boardEntries(boards), ...sectionMenuEntries(wSecMap), ...linkEntries(wLinks)], { loggedIn: !!wUser, isAdmin: wIsAdmin, id: wUser?.id })
+      {(menuLoaded && boardsLoaded && wRelsLoaded
+        ? buildMenu(menuSet, [...boardEntries(boards), ...sectionMenuEntries(wSecMap), ...wRelEntries, ...linkEntries(wLinks)], { loggedIn: !!wUser, isAdmin: wIsAdmin, id: wUser?.id })
         : []).map(m =>
         m.children ? (
           <div key={m.label} className={`mgrp ${open === m.label ? 'open' : ''}`}>
@@ -120,12 +130,12 @@ export function MenuListWidget() {
             <div className="msub">
               {/* 커스텀 링크의 외부 주소는 새 창 (v2.0) — 상단 메뉴와 같은 규칙 */}
               {m.children.map(c => (
-                <a key={c.href} onClick={() => (/^https?:\/\//.test(c.href) ? window.open(c.href, '_blank') : router.push(c.href))}>{c.label}</a>
+                <a key={c.href} onClick={() => go(c.href)}>{c.label}</a>
               ))}
             </div>
           </div>
         ) : (
-          <a key={m.label} onClick={() => (/^https?:\/\//.test(m.href!) ? window.open(m.href!, '_blank') : router.push(m.href!))}>{m.label}</a>
+          <a key={m.label} onClick={() => go(m.href!)}>{m.label}</a>
         )
       )}
     </div>
