@@ -18,6 +18,7 @@
 import crypto from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
+import { rollFromText, type CharStat } from '@/lib/dice';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -126,15 +127,29 @@ export async function POST(req: Request) {
     const discordId = it.member?.user?.id ?? it.user?.id ?? '';
     const cfg = await supabaseCfg();
     if (!room || !discordId || !cfg) return reply('보내지 못했어요 — 홈 연결 설정을 찾지 못했어요');
+    const rpc = (args: Record<string, unknown>) => fetch(`${cfg.url}/rest/v1/rpc/discord_rp_post`, {
+      method: 'POST',
+      headers: { apikey: cfg.anonKey, Authorization: `Bearer ${cfg.anonKey}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_secret: process.env.DISCORD_RP_SECRET ?? '', p_discord_id: discordId, p_room: room, p_text: text, ...args }),
+    });
     try {
-      const res = await fetch(`${cfg.url}/rest/v1/rpc/discord_rp_post`, {
-        method: 'POST',
-        headers: { apikey: cfg.anonKey, Authorization: `Bearer ${cfg.anonKey}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ p_secret: process.env.DISCORD_RP_SECRET ?? '', p_discord_id: discordId, p_room: room, p_text: text }),
-      });
+      // 다이스 (사이트 역극과 같은 규칙 — lib/dice.ts): 「1d10」「근력 판정」으로 시작하면 여기서 한 번 굴린다.
+      // 판정은 말하게 될 캐릭터의 능력치가 필요해서, 먼저 미리 보기로 캐릭터와 능력치를 받아 온다
+      let dice: string | undefined;
+      // (능력치 이름은 캐릭터마다 다르니 모양만 보고 미리 보기를 부른다 — 굴릴지 말지는 능력치를 받은 뒤 정한다)
+      if (/^\s*(?:CCB?\s*<=|\S+?\s*판정(?:\s|$|[+\-])|\d*d\d)/i.test(text)) {
+        const pv = await rpc({ p_preview: true });
+        const info = (await pv.json().catch(() => null)) as { ok?: boolean; msg?: string; name?: string; stats?: CharStat[] } | null;
+        if (!pv.ok || !info) return reply(`보내지 못했어요 (${pv.status})`);
+        if (!info.ok) return reply(`보내지 못했어요 — ${info.msg}`);
+        const roll = rollFromText(text, info.stats ?? [], info.name);
+        if (roll && 'error' in roll) return reply(`보내지 못했어요 — ${roll.error}`);
+        dice = roll?.line;
+      }
+      const res = await rpc(dice ? { p_dice: dice } : {});
       const out = (await res.json().catch(() => null)) as { ok?: boolean; msg?: string } | null;
       if (!res.ok || !out) return reply(`보내지 못했어요 (${res.status}) — Supabase에 discord-rp-reply.sql을 실행했는지 확인해 주세요`);
-      return reply(out.ok ? `✓ ${out.msg}` : `보내지 못했어요 — ${out.msg}`);
+      return reply(out.ok ? `✓ ${out.msg}${dice ? `\n${dice}` : ''}` : `보내지 못했어요 — ${out.msg}`);
     } catch {
       return reply('보내지 못했어요 — 잠시 뒤 다시 해 주세요');
     }
