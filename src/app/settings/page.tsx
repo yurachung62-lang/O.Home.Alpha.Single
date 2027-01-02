@@ -326,6 +326,12 @@ function DesignPane() {
         <CrawlDescControl />
       </div>
 
+      {/* 링크 썸네일 (사용자 요청 — X에 올렸더니 그림 없이 빈 카드로 떴다) */}
+      <div className="set-row" style={{ flexWrap: 'wrap' }}>
+        <div className="l"><b>링크 썸네일 이미지</b><small>X·카톡·디스코드에 링크 공유 시 뜨는 큰 그림 — 가로 1200×630 권장, 비우면 메인 배너 첫 장</small></div>
+        <OgImageControl />
+      </div>
+
       {/* 로고 — 텍스트/서브타이틀/정렬/글씨색 (5.2) */}
       <div className="set-row" style={{ flexWrap: 'wrap' }}>
         <div className="l"><b>로고</b><small>상단바 로고 텍스트·아랫줄 서브타이틀·정렬</small></div>
@@ -1589,6 +1595,43 @@ function FaviconControl() {
       {site.favicon && (
         <button className="btn btn-ghost" style={{ height: 35, padding: '0 14px', fontSize: 11 }}
           onClick={() => set({ favicon: undefined })}>REMOVE</button>
+      )}
+    </div>
+  );
+}
+
+/** 링크 썸네일 (사용자 요청) — 탭 아이콘과 같은 드래프트/SAVE 흐름. 서버 모드의 저장소 주소만 크롤러가 읽을 수 있다 */
+function OgImageControl() {
+  const { site, set } = useSiteDraft();
+  const toast = useToast();
+  const url = useBlobUrl(site.ogImage);
+  return (
+    <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+      <span style={{
+        width: 67, height: 35, borderRadius: 'var(--radius-s)', border: '1px solid var(--line)',
+        background: 'var(--panel)', display: 'grid', placeItems: 'center', overflow: 'hidden', flexShrink: 0,
+      }}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {url ? <img src={url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+          : <span style={{ fontSize: 10, color: 'var(--faint)' }}>배너</span>}
+      </span>
+      <input id="siteOgImage" type="file" accept="image/png,image/jpeg,image/webp"
+        style={{ display: 'none' }}
+        onChange={async e => {
+          const f = e.target.files?.[0];
+          e.target.value = '';
+          if (!f) return;
+          try { set({ ogImage: await putBlob(f) }); } catch (err) {
+            toast(`썸네일을 저장소에 올리지 못했습니다 — ${err instanceof Error ? err.message : String(err)}`);
+          }
+        }} />
+      <button className="btn btn-ghost" style={{ height: 35, padding: '0 14px', fontSize: 11 }}
+        onClick={() => document.getElementById('siteOgImage')?.click()}>
+        {site.ogImage ? 'CHANGE' : 'UPLOAD'}
+      </button>
+      {site.ogImage && (
+        <button className="btn btn-ghost" style={{ height: 35, padding: '0 14px', fontSize: 11 }}
+          onClick={() => set({ ogImage: undefined })}>REMOVE</button>
       )}
     </div>
   );

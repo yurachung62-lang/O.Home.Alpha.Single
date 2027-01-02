@@ -10,7 +10,7 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
-export interface SiteMeta { title: string; subtitle?: string; crawlDesc?: string; favicon?: string }
+export interface SiteMeta { title: string; subtitle?: string; crawlDesc?: string; favicon?: string; ogImage?: string }
 
 /** 탭 아이콘은 **저장소 주소일 때만** 서버가 쓸 수 있다 —
  *  로컬 모드의 파일 id는 그 브라우저 안에서만 뜻이 있어 서버가 알 수 없다 (DocIcon이 화면에서 붙인다) */
@@ -85,12 +85,30 @@ export async function siteMeta(): Promise<SiteMeta> {
     });
     if (!res.ok) return FALLBACK;
     const rows = await res.json() as
-      { value?: { title?: string; docTitle?: string; subtitle?: string; crawlDesc?: string; favicon?: string } }[];
+      { value?: { title?: string; docTitle?: string; subtitle?: string; crawlDesc?: string; favicon?: string; ogImage?: string } }[];
     const v = rows?.[0]?.value;
     // 제목을 안 정했어도 설명·아이콘은 살린다 (위 Firestore 쪽과 같은 이유)
     const t = (v?.docTitle || '').trim() || (v?.title ? `${v.title} — 개인홈` : '');
     const favicon = httpOnly(v?.favicon);
-    return { title: t || FALLBACK.title, subtitle: v?.subtitle, crawlDesc: v?.crawlDesc, favicon };
+    // 링크 썸네일 — 지정한 그림, 없으면 메인 배너 첫 장 (사용자 요청: X 카드에 그림이 안 떴다)
+    let ogImage = httpOnly(v?.ogImage);
+    if (!ogImage) {
+      try {
+        const r2 = await fetch(`${cfg.url.replace(/\/$/, '')}/rest/v1/site_settings?key=eq.ohome.main.v1&select=value`, {
+          headers: { apikey: cfg.anonKey, Authorization: `Bearer ${cfg.anonKey}` },
+          next: { revalidate: 300 },
+        });
+        if (r2.ok) {
+          const m = (await r2.json() as { value?: { widgets?: { type?: string; enabled?: boolean; settings?: { slides?: { imgId?: string; img?: string }[] } }[] } }[])?.[0]?.value;
+          const banner = m?.widgets?.find(w => w.type === 'banner' && w.enabled !== false);
+          for (const sl of banner?.settings?.slides ?? []) {
+            ogImage = httpOnly(sl.imgId) ?? httpOnly(sl.img);
+            if (ogImage) break;
+          }
+        }
+      } catch { /* 썸네일 없이 */ }
+    }
+    return { title: t || FALLBACK.title, subtitle: v?.subtitle, crawlDesc: v?.crawlDesc, favicon, ogImage };
   } catch {
     return FALLBACK;   // 네트워크·권한 문제면 기본 제목으로
   }

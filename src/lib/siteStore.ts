@@ -17,6 +17,8 @@ export interface SiteSettings {
   // 브라우저 탭 아이콘 (v2.0 사용자 요청) — 비우면 기본 아이콘.
   // 서버 모드면 저장소 주소라 서버 메타데이터에도 그대로 실리고, 로컬 모드면 파일 id라 화면에서만 붙는다
   favicon?: string;
+  // 링크 공유 썸네일 (사용자 요청 — X·카톡·디스코드 미리보기 큰 그림). 비우면 메인 배너 첫 장
+  ogImage?: string;
 }
 
 export const DEFAULT_SITE_SETTINGS: SiteSettings = {
