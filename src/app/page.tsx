@@ -117,7 +117,7 @@ export default function MainPage() {
 
   /* 화면 맞춤 보기 (사용자 요청 — "내 컴퓨터에선 항상 쏠려서 보인다, 모든 컴퓨터에서 균일하게").
      보기 모드(편집모드 아님)의 PC에서는 배치된 위젯 전체(캔버스 밖으로 나간 꾸미기 포함)를 한 덩어리로 보고,
-     화면 가운데에 오도록 옮기고, 창이 작으면 줄인다. 키우지는 않는다 (1.4배까지 키웠더니 부담스럽다 — 사용자 확정). 배치 좌표는 건드리지 않는다 —
+     화면 가운데에 오도록 옮기고, 창이 작으면 줄인다. 큰 화면에서는 1.2배까지만 키운다 (1.4배는 부담스럽고 1배는 허하다 — 사용자 확정). 배치 좌표는 건드리지 않는다 —
      편집모드를 켜면 지금까지와 같은 1180px 캔버스로 돌아온다. 모바일(620px 이하)은 기존 흐름 스택 그대로 */
   const fitRef = React.useRef<HTMLDivElement>(null);
   const [fit, setFit] = useState<{ s: number; dx: number; dy: number; H: number } | null>(null);
@@ -136,7 +136,7 @@ export default function MainPage() {
       const b = Math.max(...vis.map(w => (w.ay ?? 0) + (w.ty ?? 0) + (w.h ?? 200)));
       const bw = Math.max(1, r - l), bh = Math.max(1, b - t);
       const pad = 28;
-      const s = Math.min(1, Math.max(0.5, Math.min((W - pad * 2) / bw, (H - pad * 2) / bh)));
+      const s = Math.min(1.2, Math.max(0.5, Math.min((W - pad * 2) / bw, (H - pad * 2) / bh)));
       setFit({ s, dx: (FW - s * bw) / 2 - s * l, dy: (H - s * bh) / 2 - s * t, H });
     };
     calc();
