@@ -2214,13 +2214,13 @@ body.main-stack:not(.edit-on) #appMain > .page::before{
     radial-gradient(circle 6px at 50px 50%,#fff 0 3.5px,var(--mw-line) 4px 5.2px,transparent 5.6px),
     linear-gradient(90deg,var(--mw-rose),var(--mw-lav) 50%,var(--mw-sky))}
 /* 자관은 모눈 없이 (PC 창과 같은 규칙) */
-body.wp-nogrid-c:not(.edit-on) #appMain > .page{background:linear-gradient(180deg,rgba(251,255,248,.9),rgba(250,247,253,.9))}
+body.win-compact.wp-nogrid-c:not(.edit-on):not(.main-fit) #appMain > .page{background:linear-gradient(180deg,rgba(251,255,248,.9),rgba(250,247,253,.9))}
 /* 다크 자관 — 어두운 유리 */
 body.win-compact.skin-dark{--mw-rose:rgba(255,255,255,.06);--mw-lav:rgba(255,255,255,.09);--mw-sky:rgba(255,255,255,.06);
   --mw-line:rgba(255,255,255,.13);--mw-deep:var(--accent-soft);--mw-rosedeep:var(--accent);--mw-grid:rgba(255,255,255,.035)}
-body.win-compact.skin-dark:not(.edit-on) #appMain > .page{background:linear-gradient(180deg,rgba(24,28,40,.86),rgba(12,14,21,.9));
+body.win-compact.skin-dark:not(.edit-on):not(.main-fit) #appMain > .page{background:linear-gradient(180deg,rgba(24,28,40,.86),rgba(12,14,21,.9));
   box-shadow:0 24px 60px -20px rgba(0,0,0,.7),0 0 0 5px rgba(255,255,255,.03)}
-body.win-compact.skin-dark:not(.edit-on) #appMain > .page::before{color:rgba(255,255,255,.5)}
+body.win-compact.skin-dark:not(.edit-on):not(.main-fit) #appMain > .page::before{color:rgba(255,255,255,.5)}
 @media (max-width:620px){
   body.win-compact:not(.edit-on) #appMain > .page{width:calc(100% - 20px);margin:10px auto 70px !important;padding:44px 12px 14px;border-radius:16px}
   body.win-compact:not(.edit-on) #appMain > .page::before{border-radius:14px 14px 0 0}
