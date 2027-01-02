@@ -133,15 +133,17 @@ export default function MainPage() {
     (window as unknown as { __ohomeSide?: HTMLElement | null }).__ohomeSide = null;
     window.dispatchEvent(new CustomEvent('ohome-side-slot', { detail: null }));
   }, []);
+  // 창이 너무 작아질 만큼 좁은 PC 창 — 창 모양 대신 모바일처럼 한 줄로 쌓는다 (사용자 요청: 좁히면 잘리고 작아져 안 예쁨)
+  const [stack, setStack] = useState(false);
   const boxKey = enabled.map(w => `${w.type}:${w.ax},${w.ay},${w.w},${w.h},${w.tx},${w.ty}`).join('|');
   useEffect(() => {
     const main = document.getElementById('appMain');
-    if (!absMode || editOn || !main) { setFit(null); return; }
+    if (!absMode || editOn || !main) { setFit(null); setStack(false); return; }
     const calc = () => {
       // 가운데 맞춤은 스크롤바 자리(gutter)까지 포함한 전체 폭 기준 — 안 그러면 왼쪽으로 몇 px 치우친다
       const W = main.clientWidth, H = main.clientHeight, FW = main.offsetWidth;
       const vis = enabled.filter(w => w.type !== 'menu');   // 메뉴 위젯은 PC에서 숨김
-      if (W <= 620 || H < 200 || !vis.length) { setFit(null); return; }
+      if (W <= 620 || H < 200 || !vis.length) { setFit(null); setStack(false); return; }
       const l = Math.min(...vis.map(w => (w.ax ?? 0) + (w.tx ?? 0)));
       const t = Math.min(...vis.map(w => (w.ay ?? 0) + (w.ty ?? 0)));
       const r = Math.max(...vis.map(w => (w.ax ?? 0) + (w.tx ?? 0) + (w.w ?? 200)));
@@ -151,7 +153,11 @@ export default function MainPage() {
       // 위쪽은 오른쪽 위 알약(알림·프로필)과 겹치지 않게 조금 더 비운다 (PADT)
       const PAD = 26, PADT = 64, BAR = 34, SIDE = 184, CP = 22, BD = 4;
       const aw = W - PAD * 2 - SIDE - CP * 2 - BD, ah = H - PADT - PAD - BAR - CP * 2 - BD;
-      const s = Math.min(1, Math.max(0.5, Math.min(aw / bw, ah / bh)));   // 키우지는 않는다 — 창 모양이 되니 1.2배 채움은 필요 없다 (사용자 확정)
+      const raw = Math.min(aw / bw, ah / bh);
+      // 너무 작게 줄어들면(글씨가 안 읽힐 만큼) 창 모양을 접고 한 줄 쌓기로 — 잘려 나가는 것도 막는다
+      if (aw / bw < 0.62) { setFit(null); setStack(true); return; }
+      setStack(false);
+      const s = Math.min(1, Math.max(0.45, raw));   // 키우지는 않는다 — 창 모양이 되니 1.2배 채움은 필요 없다 (사용자 확정)
       const cw = s * bw + CP * 2, ch = Math.max(s * bh + CP * 2, 300);
       const ww = SIDE + cw + BD, wh = BAR + ch + BD;
       // 창 안 콘텐츠 칸 기준 좌표 — 덩어리가 칸 가운데에
@@ -163,6 +169,10 @@ export default function MainPage() {
     ro.observe(main);
     return () => ro.disconnect();
   }, [absMode, editOn, boxKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    document.body.classList.toggle('main-stack', stack);
+    return () => document.body.classList.remove('main-stack');
+  }, [stack]);
   useEffect(() => {
     document.body.classList.toggle('main-fit', !!fit);
     return () => document.body.classList.remove('main-fit');

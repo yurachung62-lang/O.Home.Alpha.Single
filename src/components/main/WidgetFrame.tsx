@@ -165,6 +165,8 @@ export function WidgetFrame({ conf, mobileOrder, children, className, style, onC
       style={{
         ...style,
         order: mobileOrder,
+        // 한 줄 쌓기(모바일·좁은 창)에서 높이가 풀려도 배너가 PC 비율 그대로 보이게 (배너 높이 0 사라짐 방지)
+        ...(conf.w && conf.h ? { ['--ar' as string]: `${conf.w} / ${conf.h}` } : {}),
         // 절대배치 (v1.9) — PC 캔버스에는 흐름 없음. 모바일 CSS가 static으로 되돌려 스택 렌더
         // 기울기(rot)는 transform에 합성 — 모바일 스택에서는 CSS가 해제 (v1.9)
         ...(abs
