@@ -521,6 +521,12 @@ a{color:inherit;text-decoration:none}
 .msg.me{margin-left:auto;flex-direction:row-reverse}   /* 내 메시지 — 말풍선만 오른쪽, 글씨는 왼쪽 정렬 (커플홈 사용자 요청: 글씨까지 오른쪽일 필요는 없다) */
 .msg.me .bub{border-radius:13px;border-top-right-radius:4px}
 /* 지문(디스크립션) — 캐릭터 없이 가운데 정렬 서술 (v1.8) */
+/* 다이스 결과 줄 (사용자 요청 — lib/dice.ts): 말풍선·지문 안, 글 아래에 작은 칩처럼 */
+.rp-dice{display:block;width:fit-content;max-width:100%;margin-top:6px;padding:3px 9px;border-radius:8px;
+  background:rgba(0,0,0,.06);font-size:calc(11.5px*var(--fs,1));line-height:1.5;font-weight:600;letter-spacing:.01em;
+  font-variant-numeric:tabular-nums;white-space:pre-wrap;word-break:break-word}
+.msg-desc .rp-dice,.im-sys .rp-dice{margin-left:auto;margin-right:auto}
+.im-msg.me .im-bub .rp-dice{background:rgba(255,255,255,.2)}
 .msg-desc{align-self:center;text-align:center;max-width:82%;font-size:calc(12.5px*var(--fs,1));line-height:1.8;color:#4a505a;padding:2px 0;white-space:pre-line;position:relative}
 /* 역극 메신저 모양 (커플홈 사용자 요청) — 아이폰 문자(iMessage): 내 쪽 파란 말풍선 · 상대 회색, 꼬리는 묶음 마지막에만 */
 .rp-msgs.imsg{gap:2px;padding:14px 12px;background:var(--panel-solid)}

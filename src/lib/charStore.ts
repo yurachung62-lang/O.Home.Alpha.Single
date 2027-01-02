@@ -30,6 +30,8 @@ export interface Character {
   colorBd?: string;
   colorTipMode?: 'hex' | 'both' | 'label'; // 색 점 툴팁 표기: hex / 이름+hex / 이름만
   specs: { label: string; value: string }[];
+  /** 역극 판정용 능력치 (사용자 요청 — 「근력 판정」) — CoC 기본 능력치 + 홈에서 추가한 항목. lib/dice.ts */
+  stats?: { name: string; value: number }[];
   tabs: CharTab[];       // 기본 정보 외 추가 탭
   basicHtml: string;     // 기본 정보 탭의 소개 본문 (HTML)
   visibility: Visibility;

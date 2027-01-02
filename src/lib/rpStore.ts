@@ -15,6 +15,8 @@ export interface RpMessage {
   rp?: boolean;
   /** 사진 메시지 (커플홈 — 메신저 방에서 상대에게 사진을 보냈다는 컨셉) — 파일 id. 글 없이 사진만도 된다 */
   imgId?: string;
+  /** 다이스 결과 줄 (사용자 요청 — 「1d10」「근력 판정」) — 보낸 사람이 한 번 굴려 저장, 모두 같은 결과를 본다. lib/dice.ts */
+  dice?: string;
 }
 
 export interface RpRoom {

@@ -12,6 +12,7 @@ import { Character, CHAR_SEED, Relation, REL_SEED, charGrant, charWithAu, pairSi
 import { phStyle } from '@/lib/color';
 import { Modal, ConfirmModal, useConfirmDelete } from '@/components/ui/Modal';
 import { KInput, KTextarea, KSelect, KCheck } from '@/components/ui/Kit';
+import { rollFromText } from '@/lib/dice';
 import { CroppedBlobImg, type CropValue } from '@/components/ui/CropEditor';
 import { EditableDesc, PageTitle } from '@/components/ui/PageText';
 import { useToast } from '@/components/ui/Toast';
@@ -242,6 +243,11 @@ export default function RpPage() {
     // 사진만 보내는 문자도 된다 (커플홈 — 메신저 방의 사진 메시지). 지문에는 사진이 안 붙는다
     const img = imsg && kind === 'char' ? pendingImg : null;
     if (!t && !img) return;
+    // 다이스 (사용자 요청): 「1d10」「1d10+1d3」「근력 판정」으로 시작하면 여기서 한 번 굴려 결과를 같이 저장한다
+    const speakCh = kind === 'char' ? rpChars.find(c => c.id === speaker) : undefined;
+    const roll = t ? rollFromText(t, speakCh ? (speakCh.stats ?? []) : undefined, speakCh?.name) : null;
+    if (roll && 'error' in roll) { toast(roll.error); return; }
+    const dice = roll ? roll.line : undefined;
     const imgId = img ? await putBlob(img.file) : undefined;
     const base = {
       kind, charId: kind === 'char' ? speaker : undefined,
@@ -254,7 +260,7 @@ export default function RpPage() {
     const now = Date.now();
     const out: RpMessage[] = [];
     if (imgId) out.push({ ...base, id: newId(), text: '', date: new Date(now).toISOString(), imgId });
-    if (t) out.push({ ...base, id: newId(), text: t, date: new Date(now + (imgId ? 1 : 0)).toISOString() });
+    if (t) out.push({ ...base, id: newId(), text: t, date: new Date(now + (imgId ? 1 : 0)).toISOString(), ...(dice ? { dice } : {}) });
     // 방은 건드리지 않는다 — 발화만 자기 행으로 (v2.0)
     setMsgRows([...msgRows, ...out.map(m => ({ ...m, roomId: sel.id }))]);
     rpMarkRead(sel.id, user.id, out[out.length - 1].date);
@@ -572,11 +578,11 @@ export default function RpPage() {
                       const dm = m.text.trim().match(/^(\d{4}\s?[.\-/]\s?\d{1,2}\s?[.\-/]\s?\d{1,2}\.?)([\s\S]*)$/);
                       return (
                         <div key={m.id} className={`im-sys${dm ? ' im-date' : ''}`}>
-                          {dm ? <><b>{dm[1]}</b>{dm[2]}</> : m.text}{acts}
+                          {dm ? <><b>{dm[1]}</b>{dm[2]}</> : m.text}{m.dice && <div className="rp-dice">{m.dice}</div>}{acts}
                         </div>
                       );
                     }
-                    return <div key={m.id} className="msg-desc">{m.text}{acts}</div>;
+                    return <div key={m.id} className="msg-desc">{m.text}{m.dice && <div className="rp-dice">{m.dice}</div>}{acts}</div>;
                   }
                   const ch = rpChars.find(c => c.id === m.charId);
                   const name = ch?.name ?? '';
@@ -617,7 +623,7 @@ export default function RpPage() {
                             )}
                             {/* 한두 글자짜리는 말풍선이 찌그러져 보여 최소 폭을 둔다 */}
                             {(m.text || !m.imgId) && (
-                              <div className={`im-bub${m.text.trim().length <= 3 ? ' short' : ''}`}>{m.text}</div>
+                              <div className={`im-bub${m.text.trim().length <= 3 ? ' short' : ''}`}>{m.text}{m.dice && <div className="rp-dice">{m.dice}</div>}</div>
                             )}
                           </div>
                           {acts}
@@ -638,6 +644,7 @@ export default function RpPage() {
                         <div className="bub">
                           {m.imgId && <div className="rp-pic" onClick={() => setLbImg(m.imgId!)}><BlobImg fileRef={m.imgId} ph="" label="" /></div>}
                           {m.text}
+                          {m.dice && <div className="rp-dice">{m.dice}</div>}
                         </div>
                         {/* 메신저 방에서는 시각을 안 적는다 (사용자 확정) — 일반 RP 글도 마찬가지 */}
                         {!imsg && <div style={{ fontSize: 9, color: 'var(--faint)', marginTop: 3 }}>{fmtHM(m.date)}</div>}

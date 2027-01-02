@@ -3,6 +3,7 @@
 // 모달이 아니라 페이지라 잘못 클릭해도 닫히지 않음. 탭 내용은 별도 편집 화면으로 전환해 작성.
 // 아트는 여러 장 — 첫 장이 대표 풀 아트이자 리스트 썸네일(3:4 크롭) 원본 (6.1)
 import React, { useEffect, useState } from 'react';
+import { COC_STATS } from '@/lib/dice';
 import { useAuth } from '@/lib/auth';
 import { Character, CharTab, ColorChip, Visibility, CharGrant } from '@/lib/charStore';
 import { GrantsEditor } from '@/components/chars/GrantsEditor';
@@ -58,6 +59,16 @@ export function CharEditForm({ initial, onSave, onCancel, auMode, existingIds }:
   const [bodyFontId, setBodyFontId] = useState(initial?.bodyFontId ?? 'default');
   const [specs, setSpecs] = useState<SpecRow[]>(
     (initial?.specs ?? [{ label: '성별', value: '' }, { label: '키', value: '' }]).map(s => ({ ...s, id: newId() })));
+  // 역극 판정용 능력치 (사용자 요청) — 처음엔 CoC 기본 능력치 칸을 깔아 두고, 필요한 만큼 더 넣는다. 값을 비운 칸은 저장하지 않는다
+  //   기본 칸은 늘 보이고(저장된 값이 있으면 채워서), 그 뒤에 홈에서 추가한 항목이 붙는다
+  const [stats, setStats] = useState<{ id: string; name: string; value: string }[]>(() => {
+    const saved = initial?.stats ?? [];
+    const isBase = (n: string) => COC_STATS.some(b => b.name === n);
+    return [
+      ...COC_STATS.map(b => ({ name: b.name, value: saved.find(x => x.name === b.name)?.value })),
+      ...saved.filter(x => !isBase(x.name)),
+    ].map(x => ({ id: newId(), name: x.name, value: x.value != null && Number.isFinite(x.value) ? String(x.value) : '' }));
+  });
   const [colors, setColors] = useState<ColorRow[]>((initial?.colors ?? []).map(c => ({ ...c, id: newId() })));
   const [colorTipMode, setColorTipMode] = useState<'hex' | 'both' | 'label'>(initial?.colorTipMode ?? 'hex');
   // 색 점 테두리 (v2.0 사용자 요청) — 없음 / 1px(색 지정). 미지정이면 지금까지의 옅은 테두리
@@ -105,6 +116,9 @@ export function CharEditForm({ initial, onSave, onCancel, auMode, existingIds }:
       colorTipMode,
       colorBd,
       specs: specs.filter(s => s.label.trim()).map(({ label, value }) => ({ label: label.trim(), value })),
+      stats: stats
+        .filter(x => x.name.trim() && x.value.trim() !== '' && Number.isFinite(Number(x.value)))
+        .map(x => ({ name: x.name.trim(), value: Math.round(Number(x.value)) })),
       tabs,   // 제목이 비어도 유지 — 필터로 사라지던 버그 수정 (v1.9 사용자 지적)
       basicHtml,
       visibility,
@@ -209,6 +223,26 @@ export function CharEditForm({ initial, onSave, onCancel, auMode, existingIds }:
           )} />
         <button className="btn btn-ghost" style={addBtn}
           onClick={() => setSpecs(l => [...l, { id: newId(), label: '', value: '' }])}>＋ ADD</button>
+
+        {/* 능력치 — 역극 판정용 (사용자 요청). AU 편집에서는 숨긴다 (판정은 기본 캐릭터 값으로) */}
+        {!auMode && (<>
+          <label className="k-label" style={{ margin: 0 }}>
+            능력치 — 역극에서 「근력 판정」처럼 쓰면 이 값으로 굴려요 · 값을 비운 칸은 저장되지 않아요
+          </label>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(190px, 1fr))', gap: '6px 14px' }}>
+            {stats.map(x => (
+              <div key={x.id} style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                <KInput placeholder="이름" value={x.name} style={{ ...rowInp, flex: 1, minWidth: 0 }}
+                  onChange={e => setStats(l => l.map(y => y.id === x.id ? { ...y, name: e.target.value } : y))} />
+                <KInput placeholder="값" value={x.value} inputMode="numeric" style={{ ...rowInp, width: 58, textAlign: 'center' }}
+                  onChange={e => setStats(l => l.map(y => y.id === x.id ? { ...y, value: e.target.value.replace(/[^0-9-]/g, '') } : y))} />
+                <span className="fx" onClick={() => setStats(l => l.filter(y => y.id !== x.id))}>✕</span>
+              </div>
+            ))}
+          </div>
+          <button className="btn btn-ghost" style={addBtn}
+            onClick={() => setStats(l => [...l, { id: newId(), name: '', value: '' }])}>＋ ADD</button>
+        </>)}
 
         {/* 테마 컬러 — 한 줄에 2개 */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
