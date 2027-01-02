@@ -1166,7 +1166,8 @@ export default function RelDetailPage() {
         </div>
       )}
 
-      {/* 타임라인 / 페어 문답 탭 (v1.8) */}
+      {/* 타임라인 / 페어 문답 탭 (v1.8) — 로그인한 회원에게만 (사용자 요청: 로그인 안 하면 안 보이게) */}
+      {user && (<>
       <div className={`panel timeline ${!isDuo ? 'multi' : ''}`} style={{ fontFamily: familyOf(auBodyFont) }}>
         <div className="rel-tabs">
           <button className={tab === 'tl' ? 'on' : ''} onClick={() => setTab('tl')}><span className="lb-pc">TIMELINE</span><span className="lb-m">T</span></button>
@@ -1405,6 +1406,7 @@ export default function RelDetailPage() {
         )}
       </div>
       )}
+      </>)}
 
       {/* ---------- 멤버 추가 모달 ---------- */}
       <Modal open={memberOpen} onClose={() => setMemberOpen(false)} small title="멤버 추가"
