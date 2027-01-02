@@ -39,7 +39,9 @@ export default function MainPage() {
   const byCol = (c: 1 | 2 | 3) => enabled.filter(w => w.col === c);
   const mOrder = (id: string) => {
     const i = state.mobileOrder.indexOf(id);
-    return i === -1 ? 99 : i;
+    // 순서 목록에 없는 배너는 맨 위로 — 목록 밖 위젯은 맨 뒤라서 메인 배너가 바닥에 깔렸다 (사용자 제보)
+    if (i === -1) return state.widgets.find(w => w.id === id)?.type === 'banner' ? -1 : 99;
+    return i;
   };
 
   // 우클릭 겹침 순서 조정 (v1.8) — z가 있는 위젯들 사이에서 이동
