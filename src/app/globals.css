@@ -2073,5 +2073,7 @@ body.edit-on .main-grid.gridlines .wgt{outline-offset:0}
 .x-name b{font-size:calc(12.5px*var(--fs,1))}
 .x-name small{font-size:calc(10px*var(--fs,1));color:var(--faint)}
 .x-feed{flex:1;min-height:0;overflow:auto;border-radius:10px;position:relative}
-.x-embed{height:100%}
+.x-post{margin-bottom:6px}
+.x-post .twitter-tweet{margin:0 auto !important}
+.x-post-link{display:block;font-size:calc(11px*var(--fs,1));color:var(--faint);text-align:center;padding:10px 6px;border:1px dashed var(--line);border-radius:10px;text-decoration:none}
 .x-msg{font-size:calc(11px*var(--fs,1));line-height:1.6;text-align:center;margin:14px 4px}

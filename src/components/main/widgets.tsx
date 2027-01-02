@@ -729,98 +729,119 @@ export function renderWidget(conf: WidgetConf) {
   }
 }
 
-/* ---------- X (트위터) — 계정 바로가기 + 최근 게시물 (사용자 요청) ----------
-   게시물 목록은 X 공식 임베드(platform.twitter.com/widgets.js)로 띄운다. X는 로그인하지 않은 방문자나
-   일부 브라우저(추적 차단 등)에서는 임베드를 막기도 해서, 몇 초 안에 안 뜨면 안내와 바로가기만 남긴다. */
-declare global { interface Window { twttr?: { widgets?: { load: (el?: HTMLElement) => void } } } }
+/* ---------- X (트위터) — 계정 바로가기 + 고른 게시물 (사용자 요청) ----------
+   처음에는 계정 타임라인 임베드를 썼는데, X가 로그인하지 않은 방문자에게 타임라인을 빈칸으로 내줘서
+   (사용자 제보 — 빈 상자만 보였다) **게시물을 하나씩 임베드**하는 방식으로 바꿨다. 관리자가 설정에서
+   보여 줄 게시물 링크를 붙여 두면, 한 줄에 하나씩 X 공식 게시물 카드로 그린다. 안 그려지면 링크로 남긴다. */
+declare global {
+  interface Window {
+    twttr?: { widgets?: {
+      load: (el?: HTMLElement) => void;
+      createTweet: (id: string, el: HTMLElement, opts?: Record<string, unknown>) => Promise<HTMLElement | undefined>;
+    } };
+  }
+}
 
 function loadXScript(): Promise<void> {
   if (typeof window === 'undefined') return Promise.resolve();
   if (window.twttr?.widgets) return Promise.resolve();
-  const exist = document.getElementById('x-widgets-js') as HTMLScriptElement | null;
   return new Promise(resolve => {
+    let s = document.getElementById('x-widgets-js') as HTMLScriptElement | null;
     const done = () => resolve();
-    if (exist) { exist.addEventListener('load', done); setTimeout(done, 8000); return; }
-    const s = document.createElement('script');
-    s.id = 'x-widgets-js'; s.async = true; s.src = 'https://platform.twitter.com/widgets.js';
-    s.onload = done; s.onerror = done;
-    document.body.appendChild(s);
+    if (!s) {
+      s = document.createElement('script');
+      s.id = 'x-widgets-js'; s.async = true; s.src = 'https://platform.twitter.com/widgets.js';
+      document.body.appendChild(s);
+    }
+    s.addEventListener('load', done); s.addEventListener('error', done);
+    setTimeout(done, 8000);
   });
+}
+
+/** 게시물 링크에서 번호 뽑기 — x.com/아이디/status/123 · twitter.com/… · 번호만 */
+const tweetIdOf = (v: string) => v.trim().match(/status(?:es)?\/(\d{5,})/)?.[1] ?? (/^\d{5,}$/.test(v.trim()) ? v.trim() : '');
+
+function XPost({ id }: { id: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.innerHTML = '';
+    setFailed(false);
+    let alive = true;
+    void loadXScript().then(async () => {
+      const w = window.twttr?.widgets;
+      if (!w?.createTweet) { if (alive) setFailed(true); return; }
+      try {
+        const out = await w.createTweet(id, el, { dnt: true, lang: 'ko', conversation: 'none', align: 'center' });
+        if (alive && !out) setFailed(true);
+      } catch { if (alive) setFailed(true); }
+    });
+    return () => { alive = false; };
+  }, [id]);
+  return (
+    <div className="x-post">
+      <div ref={ref} />
+      {failed && (
+        <a className="x-post-link" href={`https://x.com/i/status/${id}`} target="_blank" rel="noopener noreferrer">
+          이 게시물은 여기서 미리보기가 안 돼요 — X에서 보기 ›
+        </a>
+      )}
+    </div>
+  );
 }
 
 export function XWidget({ conf }: { conf: WidgetConf }) {
   const { isAdmin } = useAuth();
   const { editOn, updateWidget } = useMainStore();
   const handle = String(conf.settings.handle ?? 'HxZxLE').replace(/^@/, '').trim() || 'HxZxLE';
-  const timeline = conf.settings.timeline !== false;
-  const boxRef = useRef<HTMLDivElement>(null);
-  const [state, setState] = useState<'loading' | 'ok' | 'blocked'>('loading');
+  const posts = (Array.isArray(conf.settings.posts) ? conf.settings.posts as string[] : []).map(tweetIdOf).filter(Boolean);
   const [open, setOpen] = useState(false);
   const [dHandle, setDHandle] = useState(handle);
-  const [dTimeline, setDTimeline] = useState(timeline);
-  useEditEvent(conf.id, () => { setDHandle(handle); setDTimeline(timeline); setOpen(true); });
-
-  useEffect(() => {
-    if (!timeline) return;
-    const box = boxRef.current;
-    if (!box) return;
-    setState('loading');
-    box.innerHTML = '';
-    const a = document.createElement('a');
-    a.className = 'twitter-timeline';
-    a.href = `https://twitter.com/${handle}`;
-    a.setAttribute('data-chrome', 'noheader nofooter noborders transparent');
-    a.setAttribute('data-dnt', 'true');
-    a.setAttribute('data-lang', 'ko');
-    a.setAttribute('data-height', String(Math.max(200, box.clientHeight || 360)));
-    a.textContent = '';
-    box.appendChild(a);
-    let alive = true;
-    void loadXScript().then(() => { if (alive) window.twttr?.widgets?.load(box); });
-    // 임베드가 실제로 그려졌는지(iframe이 생겼는지) 보고, 안 뜨면 안내로 바꾼다
-    const iv = setInterval(() => { if (box.querySelector('iframe')) { setState('ok'); clearInterval(iv); } }, 400);
-    const to = setTimeout(() => { clearInterval(iv); if (alive && !box.querySelector('iframe')) setState('blocked'); }, 8000);
-    return () => { alive = false; clearInterval(iv); clearTimeout(to); };
-  }, [handle, timeline, conf.h]);
+  const [dPosts, setDPosts] = useState('');
+  const openEdit = () => {
+    setDHandle(handle);
+    setDPosts(((conf.settings.posts as string[] | undefined) ?? []).join('\n'));
+    setOpen(true);
+  };
+  useEditEvent(conf.id, openEdit);
 
   const url = `https://x.com/${handle}`;
+  const stop = (e: React.MouseEvent) => { if (editOn) e.preventDefault(); };
   return (
     <div className="panel widget x-widget">
       <h4>
         X
-        <a className="more" href={url} target="_blank" rel="noopener noreferrer"
-          onClick={e => { if (editOn) e.preventDefault(); }}>@{handle} ›</a>
+        {isAdmin && !editOn
+          ? <span className="more" style={{ cursor: 'pointer' }} onClick={openEdit}>관리 ›</span>
+          : <a className="more" href={url} target="_blank" rel="noopener noreferrer" onClick={stop}>@{handle} ›</a>}
       </h4>
-      <a className="x-card" href={url} target="_blank" rel="noopener noreferrer"
-        onClick={e => { if (editOn) e.preventDefault(); }}>
+      <a className="x-card" href={url} target="_blank" rel="noopener noreferrer" onClick={stop}>
         <span className="x-logo" aria-hidden>𝕏</span>
         <span className="x-name"><b>@{handle}</b><small>X에서 보기 · 팔로우</small></span>
       </a>
-      {timeline && (
-        <div className="x-feed">
-          <div ref={boxRef} className="x-embed" style={{ display: state === 'blocked' ? 'none' : undefined }} />
-          {state === 'loading' && <p className="hint x-msg">게시물을 불러오는 중…</p>}
-          {state === 'blocked' && (
-            <p className="hint x-msg">
-              X가 이 브라우저에서 게시물 미리보기를 막고 있어요.<br />위 버튼으로 X에서 볼 수 있어요.
-            </p>
-          )}
-        </div>
+      {posts.length > 0 ? (
+        <div className="x-feed">{posts.map(id => <XPost key={id} id={id} />)}</div>
+      ) : (
+        isAdmin && <p className="hint x-msg">「관리 ›」에서 보여 줄 게시물 링크를 붙여 넣어 주세요</p>
       )}
       {isAdmin && (
-        <Modal open={open} onClose={() => setOpen(false)} title="X 위젯" desc="계정 아이디와 게시물 표시 — 관리자 전용"
+        <Modal open={open} onClose={() => setOpen(false)} title="X 위젯" desc="계정 아이디와 보여 줄 게시물 — 관리자 전용"
           actions={<>
             <button className="btn btn-ghost" onClick={() => setOpen(false)}>CANCEL</button>
             <button className="btn btn-dark" onClick={() => {
-              updateWidget(conf.id, { settings: { ...conf.settings, handle: dHandle.replace(/^@/, '').trim() || 'HxZxLE', timeline: dTimeline } }, { persist: true });
+              const list = dPosts.split(/[\s,]+/).map(x => x.trim()).filter(x => tweetIdOf(x));
+              updateWidget(conf.id, { settings: { ...conf.settings, handle: dHandle.replace(/^@/, '').trim() || 'HxZxLE', posts: list } }, { persist: true });
               setOpen(false);
             }}>SAVE</button>
           </>}>
           <label className="k-label">계정 아이디 (@ 뒤 부분)</label>
           <KInput value={dHandle} onChange={e => setDHandle(e.target.value)} placeholder="HxZxLE" />
-          <div style={{ marginTop: 12 }}>
-            <KCheck checked={dTimeline} onChange={setDTimeline} label="최근 게시물 보여 주기" />
-          </div>
+          <label className="k-label" style={{ marginTop: 14 }}>보여 줄 게시물 — 게시물 링크를 한 줄에 하나씩 (위에서부터 순서대로)</label>
+          <KTextarea style={{ minHeight: 120 }} value={dPosts} onChange={e => setDPosts(e.target.value)}
+            placeholder={'https://x.com/HxZxLE/status/1234567890\nhttps://x.com/HxZxLE/status/…'} />
+          <p className="hint" style={{ marginTop: 6 }}>X에서 게시물 ⋯ 또는 공유 → 「링크 복사」로 받은 주소를 붙여 넣으면 돼요</p>
         </Modal>
       )}
     </div>
