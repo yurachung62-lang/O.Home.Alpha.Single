@@ -420,6 +420,12 @@ export default function RelDetailPage() {
     setPageTheme(pageColor, pageTone);
     return () => setPageTheme(null);
   }, [pageColor, pageTone, setPageTheme]);
+  // 다크 테마 자관은 창 모양(메인과 같은 틀)도 어두운 유리로 (사용자 요청 — 「진지한 페어라 이 페이지만 다크」)
+  const darkSkin = !!pageColor && pageTone === 'dark';
+  useEffect(() => {
+    document.body.classList.toggle('skin-dark', darkSkin);
+    return () => document.body.classList.remove('skin-dark');
+  }, [darkSkin]);
 
   // 자관별 페이지 배경 (v2.0 사용자 요청) — 이 페이지에 있는 동안만, 벗어나면 원래 배경으로
   // 색·배경은 AU마다 따로 정할 수 있다 (v2.0 사용자 요청) — 정한 게 없으면 자관 기본

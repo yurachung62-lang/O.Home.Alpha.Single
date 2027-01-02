@@ -2149,3 +2149,26 @@ body.win-page #appMain{position:relative;z-index:1;
   margin:calc(var(--wp-t) + 36px) calc(var(--wp-l) + 2px) calc(var(--wp-b) + 2px) calc(var(--wp-l) + 186px);
   border-bottom-right-radius:16px}
 body.win-page #appMain > *{min-height:0}
+
+/* 다크 스킨 창 (사용자 요청 — 자관 페이지 테마를 「다크」로 둔 곳. rels/[id]/page.tsx가 body.skin-dark) —
+   같은 창 틀을 어두운 유리로. 강조색(--accent)은 자관 테마컬러를 따른다 */
+body.win-page.skin-dark{
+  --mw-rose:rgba(255,255,255,.05); --mw-lav:rgba(255,255,255,.08); --mw-sky:rgba(255,255,255,.05);
+  --mw-line:rgba(255,255,255,.13); --mw-deep:var(--accent-soft); --mw-rosedeep:var(--accent);
+  --mw-grid:rgba(255,255,255,.035)}
+body.skin-dark .wp-frame{background:linear-gradient(180deg,rgba(24,28,40,.86),rgba(12,14,21,.9));
+  box-shadow:0 30px 70px -20px rgba(0,0,0,.7),0 0 0 6px rgba(255,255,255,.03)}
+body.skin-dark .wp-frame .mw-bar{background:linear-gradient(90deg,rgba(255,255,255,.07),rgba(255,255,255,.03))}
+body.skin-dark .wp-frame .mw-addr{background:rgba(0,0,0,.35);color:rgba(255,255,255,.45)}
+body.skin-dark .wp-frame .mw-dots i{background:rgba(255,255,255,.08)}
+body.skin-dark .wp-frame .mw-side{background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,.015))}
+body.skin-dark .mw-logo{background:rgba(255,255,255,.05);box-shadow:none;color:#e8eaee}
+body.skin-dark .mw-logo .bt{background:linear-gradient(90deg,#e8eaee,var(--accent-soft));-webkit-background-clip:text;background-clip:text;color:transparent}
+body.skin-dark .mw-logo small{color:rgba(255,255,255,.4)}
+body.skin-dark .mw-menu button{color:rgba(255,255,255,.78)}
+body.skin-dark .mw-menu button:hover,body.skin-dark .mw-menu li.open > button{background:rgba(255,255,255,.07)}
+body.skin-dark .mw-menu button.on{background:rgba(255,255,255,.12);color:#fff}
+body.skin-dark .mw-menu ul button{color:rgba(255,255,255,.6)}
+body.skin-dark .mw-bullet{box-shadow:0 0 0 2px rgba(0,0,0,.4),0 0 0 3px var(--mw-line)}
+body.skin-dark .mw-caret{color:rgba(255,255,255,.35)}
+body.win-page.skin-dark .topbar{border-color:rgba(255,255,255,.12);box-shadow:0 6px 20px -10px rgba(0,0,0,.6)}
