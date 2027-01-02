@@ -2081,7 +2081,7 @@ body.edit-on .main-grid.gridlines .wgt{outline-offset:0}
 /* ---------- 창(윈도우) 모양 메인 (사용자 요청 — app/page.tsx · 왼쪽 메뉴는 TopBar.tsx가 포털로) ----------
    보기 모드 PC에서만 (body.main-fit). 색은 홈 배경 그라데이션(연두 #eaf5e1 → 보라 #e4d6e9)을 그대로 따라 —
    창 전체에 연두 → 라벤더 흐름을 깔아 페이지 배경과 한 덩어리로 보이게 (사용자 확정: 원래 연두·보라를 유지) */
-body.main-fit{
+body.main-fit,body.win-page{
   --mw-rose:#e5f2dc; --mw-lav:#ebe2f2; --mw-sky:#e2d5ea;
   --mw-line:#d6cbe3; --mw-deep:#7a5a9e; --mw-rosedeep:#86ad7c;
   --mw-tint:rgba(235,226,242,.55); --mw-grid:rgba(140,120,175,.10)}
@@ -2127,8 +2127,25 @@ body.main-fit{
 .mw-menu ul button{font-weight:500;letter-spacing:.04em;padding:5px 8px;font-size:calc(11px*var(--fs,1));color:#6b5f82}
 .mw-menu .nd{color:var(--mw-rosedeep);font-size:7px;margin-left:2px}
 /* 창 모양일 때 상단바는 오른쪽 위 작은 알약으로 — 로고·메뉴는 창 왼쪽으로 옮겨 갔다 */
-body.main-fit .topbar{position:fixed;top:12px;right:16px;left:auto;min-height:0;padding:5px 12px;gap:10px;
+body.main-fit .topbar,body.win-page .topbar{position:fixed;top:12px;right:16px;left:auto;min-height:0;padding:5px 12px;gap:10px;
   border-radius:999px;border:1px solid var(--mw-line);box-shadow:0 6px 20px -10px rgba(122,90,158,.4)}
-body.main-fit .topbar .brand,body.main-fit .topbar .gnb{display:none}
+body.main-fit .topbar .brand,body.main-fit .topbar .gnb,body.win-page .topbar .brand,body.win-page .topbar .gnb{display:none}
 /* 창 안 위젯 카드도 창과 같은 결 — 테두리에 라벤더 한 줄 */
 body.main-fit .main-grid .panel.widget{border:1.5px solid rgba(220,207,238,.9)}
+
+/* ---------- 창 모양 — 메인 말고 다른 페이지 (사용자 요청 · components/shell/WindowShell.tsx) ----------
+   창 틀(.wp-frame)은 화면에 고정, 창 안 칸 = #appMain 이 그 자리에 딱 겹쳐 혼자 스크롤한다.
+   넓은 화면에서는 창 폭을 1440px까지만 (가운데). --top-h는 창 위·아래 여백만큼 — 화면 높이로 계산하는 곳이 따라온다 */
+body.win-page{--wp-l:max(26px,calc((100vw - 1440px) / 2));--wp-t:64px;--wp-b:26px;--top-h:128px}
+.wp-frame{position:fixed;z-index:0;top:var(--wp-t);bottom:var(--wp-b);left:var(--wp-l);right:var(--wp-l);
+  display:grid;grid-template-rows:34px 1fr;grid-template-columns:184px 1fr;box-sizing:border-box;
+  border:2px solid var(--mw-line);border-radius:18px;overflow:hidden;
+  background:linear-gradient(180deg,rgba(251,255,248,.88),rgba(250,247,253,.88));backdrop-filter:blur(10px);
+  box-shadow:0 24px 60px -24px rgba(110,90,150,.4),0 0 0 6px rgba(255,255,255,.35)}
+.wp-frame::after{content:"";grid-row:2;grid-column:2;pointer-events:none;
+  background-image:linear-gradient(var(--mw-grid) 1px,transparent 1px),linear-gradient(90deg,var(--mw-grid) 1px,transparent 1px);
+  background-size:22px 22px;background-position:-1px -1px}
+body.win-page #appMain{position:relative;z-index:1;
+  margin:calc(var(--wp-t) + 36px) calc(var(--wp-l) + 2px) calc(var(--wp-b) + 2px) calc(var(--wp-l) + 186px);
+  border-bottom-right-radius:16px}
+body.win-page #appMain > *{min-height:0}
