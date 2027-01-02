@@ -2172,3 +2172,5 @@ body.skin-dark .mw-menu ul button{color:rgba(255,255,255,.6)}
 body.skin-dark .mw-bullet{box-shadow:0 0 0 2px rgba(0,0,0,.4),0 0 0 3px var(--mw-line)}
 body.skin-dark .mw-caret{color:rgba(255,255,255,.35)}
 body.win-page.skin-dark .topbar{border-color:rgba(255,255,255,.12);box-shadow:0 6px 20px -10px rgba(0,0,0,.6)}
+/* 자관 페이지는 모눈 없이 (사용자 요청 — WindowShell이 body.wp-nogrid) */
+body.wp-nogrid .wp-frame::after{display:none}

@@ -26,6 +26,12 @@ export function WindowShell() {
     document.body.classList.toggle('win-page', active);
     return () => document.body.classList.remove('win-page');
   }, [active]);
+  // 자관(캐릭터들이 나오는 페이지)은 모눈 없이 — 그림이 주인공이라 격자가 없는 게 예쁘다 (사용자 요청)
+  const noGrid = active && pathname.startsWith('/rels/');
+  useEffect(() => {
+    document.body.classList.toggle('wp-nogrid', noGrid);
+    return () => document.body.classList.remove('wp-nogrid');
+  }, [noGrid]);
 
   // 왼쪽 메뉴 칸을 상단바에 알려 준다 (메인 페이지와 같은 신호)
   useEffect(() => {
