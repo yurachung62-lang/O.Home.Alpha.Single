@@ -115,7 +115,15 @@ export async function createSupabaseBackend(
       if (patch.avatarUrl !== undefined) row.avatar_url = patch.avatarUrl;
       if (patch.avatarColor !== undefined) row.avatar_color = patch.avatarColor;
       if (Object.keys(row).length === 1) return { ok: true };   // 비밀번호만 바꾼 경우
-      const { error } = await sb.from('profiles').upsert(row, { onConflict: 'id' });
+      // upsert는 닉네임 없이 프사만 바꿀 때 「nickname은 비울 수 없다」로 막힌다 (사용자 제보) —
+      // 새 행을 만드는 것처럼 검사하기 때문. 프로필 행은 가입할 때 이미 생기므로 고치기(update)로 한다
+      const { id: _uid, ...fields } = row;
+      const upd = await sb.from('profiles').update(fields).eq('id', data.user.id).select('id');
+      if (upd.error) return { ok: false, error: upd.error.message };
+      if (upd.data && upd.data.length > 0) return { ok: true };
+      // 프로필 행이 없던 옛 계정 — 닉네임을 채워서 새로 만든다
+      const nick = (row.nickname as string | undefined) ?? (data.user.email ?? '').split('@')[0] ?? '회원';
+      const { error } = await sb.from('profiles').upsert({ ...row, nickname: nick || '회원' }, { onConflict: 'id' });
       return error ? { ok: false, error: error.message } : { ok: true };
     },
 
