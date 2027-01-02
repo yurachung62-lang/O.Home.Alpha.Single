@@ -2225,3 +2225,17 @@ body.win-compact.skin-dark:not(.edit-on):not(.main-fit) #appMain > .page::before
   body.win-compact:not(.edit-on) #appMain > .page{width:calc(100% - 20px);margin:10px auto 70px !important;padding:44px 12px 14px;border-radius:16px}
   body.win-compact:not(.edit-on) #appMain > .page::before{border-radius:14px 14px 0 0}
 }
+/* 이미지 없는 티켓 (사용자 요청) — 그림 칸 대신 좁은 입장권 꼬리. 절취선·반원 노치는 그 자리로 옮긴다 */
+.ticket.no-img{grid-template-columns:128px 1fr;--notch-x:129px}
+.ticket.no-img .stub-line{left:128px;border-right-color:var(--line)}
+.ticket.no-img .wide.nim{min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:18px 8px;
+  text-align:center;background:color-mix(in srgb,var(--accent) 6%,var(--panel));position:relative}
+.ticket.no-img .wide.nim::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--nim-c,var(--accent));opacity:.85}
+.ticket .nim-adm{font-family:var(--serif-base);font-size:calc(9px*var(--fs,1));letter-spacing:.32em;color:var(--faint);padding-left:.32em;min-height:1em}
+.ticket .nim-no{font-family:var(--serif-base);font-weight:500;font-size:calc(38px*var(--fs,1));line-height:1;color:var(--accent);letter-spacing:.02em;word-break:keep-all}
+@media (max-width:620px){
+  .ticket.no-img{grid-template-columns:84px 1fr;--notch-x:85px}
+  .ticket.no-img .stub-line{left:84px}
+  .ticket .nim-no{font-size:calc(26px*var(--fs,1))}
+  .ticket .nim-adm{font-size:8px;letter-spacing:.2em}
+}

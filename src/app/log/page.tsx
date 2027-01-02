@@ -347,15 +347,29 @@ function TrpgPageInner() {
 
   // sp: 편집모드 드래그 정렬 props (다른 목록과 같은 방식, v2.0)
   const Ticket = ({ l }: { l: TrpgLog }) => (
-    <div className="ticket"
+    <div className={`ticket ${l.thumbId ? '' : 'no-img'}`}
       onContextMenu={e => openOrder(e, l.id)}
       onClick={() => { if (!editOn) router.push(logPath(l)); }}>
       <div className="stub-line" />
-      <div className={`wide ${!l.thumbId && !l.thumbColor ? `ph ${l.ph}` : ''}`} style={thumbStyle(l)}>
-        {l.thumbId && <CroppedBlobImg fileRef={l.thumbId} crop={l.thumbCrop} />}
-        <span className="no">{l.noText ? `ADMIT ONE · ${l.noText}` : `ADMIT ONE · LOG ${String(l.no).padStart(3, '0')}`}</span>
-        {!l.thumbId && !l.thumbColor && <span>WIDE THUMBNAIL</span>}
-      </div>
+      {l.thumbId ? (
+        <div className="wide">
+          <CroppedBlobImg fileRef={l.thumbId} crop={l.thumbCrop} />
+          <span className="no">{l.noText ? `ADMIT ONE · ${l.noText}` : `ADMIT ONE · LOG ${String(l.no).padStart(3, '0')}`}</span>
+        </div>
+      ) : (
+        /* 이미지 없는 티켓 (사용자 요청 — 같은 그라데이션만 반복돼 지루하다) —
+           큰 그림 칸 대신 좁은 입장권 꼬리: ADMIT ONE · 번호. 지정 색은 왼쪽 띠로만 */
+        <div className="wide nim" style={l.thumbColor
+          ? { ['--nim-c' as string]: l.thumbColor.c2 ? `linear-gradient(180deg, ${l.thumbColor.c1}, ${l.thumbColor.c2})` : l.thumbColor.c1 }
+          : undefined}>
+          <span className="nim-adm">ADMIT ONE</span>
+          {(() => {
+            const t = l.noText || String(l.no).padStart(3, '0');
+            return <b className="nim-no" style={t.length > 4 ? { fontSize: t.length > 8 ? 13 : 20, letterSpacing: '.06em' } : undefined}>{t}</b>;
+          })()}
+          <span className="nim-adm">{l.noText ? '' : 'LOG'}</span>
+        </div>
+      )}
       <div className="stub">
         <div className="sc-title" style={l.serifTitle ? { fontFamily: 'var(--serif)', letterSpacing: '.12em' } : undefined}>
           {/* 다른 목록형 페이지와 같은 드래그 손잡이 — 잡아 들어야 끌리게 (v2.0) */}
