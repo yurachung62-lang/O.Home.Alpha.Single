@@ -983,6 +983,10 @@ body.main-fixed #appMain,body.edit-on #appMain{overflow-x:auto}
    가운데 1fr 열이 항상 610px(10px 배수)이 되어 10px 격자가 정확히 맞음 */
 body.edit-on .page-main-wrap{width:1180px;min-width:1180px;margin-left:max(0px, calc(50% - 590px));margin-right:0}
 body.edit-on .main-grid{grid-template-columns:230px 1fr 260px}
+/* 화면 맞춤 보기 (사용자 요청 — page.tsx 참조): 보기 모드 PC에서 배치 전체를 창 가운데에 맞춰 키우고 줄인다.
+   고정 폭·여백을 풀어 #appMain 전체를 무대로 쓰고, 바깥 상자가 창 높이만큼만 차지해 스크롤이 생기지 않게 */
+body.main-fit .page-main-wrap{min-width:0;max-width:none;width:100%;margin:0;padding:0;animation:fadeIn .35s}
+body.main-fit .main-fit-box{position:relative;overflow:hidden}
 .menu-list{padding:14px;display:none} /* PC에서는 상단 메뉴로 충분 — 모바일 전용 (v1.8) */
 .wgt-hide-pc{display:none}
 @media (max-width:620px){.wgt-hide-pc{display:block}}

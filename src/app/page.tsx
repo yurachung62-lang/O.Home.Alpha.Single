@@ -115,10 +115,47 @@ export default function MainPage() {
     ? Math.max(400, ...enabled.map(w => (w.ay ?? 0) + (w.h ?? 200))) + 40
     : undefined;
 
+  /* 화면 맞춤 보기 (사용자 요청 — "내 컴퓨터에선 항상 쏠려서 보인다, 모든 컴퓨터에서 균일하게").
+     보기 모드(편집모드 아님)의 PC에서는 배치된 위젯 전체(캔버스 밖으로 나간 꾸미기 포함)를 한 덩어리로 보고,
+     화면 가운데에 오도록 옮기고 창 크기에 맞춰 키우거나 줄인다. 배치 좌표는 건드리지 않는다 —
+     편집모드를 켜면 지금까지와 같은 1180px 캔버스로 돌아온다. 모바일(620px 이하)은 기존 흐름 스택 그대로 */
+  const fitRef = React.useRef<HTMLDivElement>(null);
+  const [fit, setFit] = useState<{ s: number; dx: number; dy: number; H: number } | null>(null);
+  const boxKey = enabled.map(w => `${w.type}:${w.ax},${w.ay},${w.w},${w.h},${w.tx},${w.ty}`).join('|');
+  useEffect(() => {
+    const main = document.getElementById('appMain');
+    if (!absMode || editOn || !main) { setFit(null); return; }
+    const calc = () => {
+      // 가운데 맞춤은 스크롤바 자리(gutter)까지 포함한 전체 폭 기준 — 안 그러면 왼쪽으로 몇 px 치우친다
+      const W = main.clientWidth, H = main.clientHeight, FW = main.offsetWidth;
+      const vis = enabled.filter(w => w.type !== 'menu');   // 메뉴 위젯은 PC에서 숨김
+      if (W <= 620 || H < 200 || !vis.length) { setFit(null); return; }
+      const l = Math.min(...vis.map(w => (w.ax ?? 0) + (w.tx ?? 0)));
+      const t = Math.min(...vis.map(w => (w.ay ?? 0) + (w.ty ?? 0)));
+      const r = Math.max(...vis.map(w => (w.ax ?? 0) + (w.tx ?? 0) + (w.w ?? 200)));
+      const b = Math.max(...vis.map(w => (w.ay ?? 0) + (w.ty ?? 0) + (w.h ?? 200)));
+      const bw = Math.max(1, r - l), bh = Math.max(1, b - t);
+      const pad = 28;
+      const s = Math.min(1.4, Math.max(0.5, Math.min((W - pad * 2) / bw, (H - pad * 2) / bh)));
+      setFit({ s, dx: (FW - s * bw) / 2 - s * l, dy: (H - s * bh) / 2 - s * t, H });
+    };
+    calc();
+    const ro = new ResizeObserver(calc);
+    ro.observe(main);
+    return () => ro.disconnect();
+  }, [absMode, editOn, boxKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    document.body.classList.toggle('main-fit', !!fit);
+    return () => document.body.classList.remove('main-fit');
+  }, [!!fit]); // eslint-disable-line react-hooks/exhaustive-deps
+
   return (
     <section className="page page-main-wrap" onClick={() => setCtx(null)}>
+      <div ref={fitRef} className="main-fit-box" style={fit ? { height: fit.H } : undefined}>
       <div ref={gridRef} className={`main-grid ${absMode ? 'abs' : ''} ${gridOn ? 'gridlines' : ''}`}
-        style={{ marginTop: 12, ...(canvasH ? { height: canvasH } : {}) }}>
+        style={fit
+          ? { margin: 0, width: 1120, height: canvasH, transformOrigin: '0 0', transform: `translate(${fit.dx}px, ${fit.dy}px) scale(${fit.s})` }
+          : { marginTop: 12, ...(canvasH ? { height: canvasH } : {}) }}>
         {absMode ? (
           /* 절대배치 캔버스 — 위젯 전부 직속, 좌표는 각자 ax/ay */
           enabled.map(w =>
@@ -148,6 +185,7 @@ export default function MainPage() {
             </div>
           </>
         )}
+      </div>
       </div>
 
       {/* 우클릭 컨텍스트 메뉴 (겹침 순서 v1.8 · 그리드 무시 v1.9 · 설정·삭제 v1.9 사용자 확정) */}
